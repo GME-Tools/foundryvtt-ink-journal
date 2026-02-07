@@ -1,0 +1,39 @@
+<form class="ink-page ink-edit" autocomplete="off">
+  <header class="ink-toolbar">
+    <button type="button" data-action="toggle-mode" class="ink-mode">
+      Mode: <span class="ink-mode-label">Stylo</span>
+    </button>
+    <label class="ink-tool">
+      Gomme
+      <select name="ink-eraser-mode">
+        <option value="pixel">Pixel</option>
+        <option value="stroke">Stroke</option>
+      </select>
+    </label>
+
+    <label class="ink-tool">
+      Couleur
+      <input type="color" name="ink-color" value="#111111" />
+    </label>
+
+    <label class="ink-tool">
+      Taille
+      <input type="range" name="ink-size" min="1" max="16" step="0.5" value="2.5" />
+      <span class="ink-size-value">2.5</span>
+    </label>
+
+    <label class="ink-tool">
+      Alpha
+      <input type="range" name="ink-alpha" min="0.05" max="1" step="0.05" value="1" />
+      <span class="ink-alpha-value">1</span>
+    </label>
+
+    <button type="button" data-action="undo">Undo</button>
+    <button type="button" data-action="redo">Redo</button>
+    <button type="button" data-action="clear">Effacer tout</button>
+  </header>
+
+  <div class="ink-canvas-wrap">
+    <canvas class="ink-canvas"></canvas>
+  </div>
+</section>

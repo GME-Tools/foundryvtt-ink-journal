@@ -1,0 +1,35 @@
+{
+  "id": "foundryvtt-ink-journal",
+  "title": "Ink Journal",
+  "description": "Virtual Ink (stylus) journal pages",
+  "version": "0.0.1",
+  "authors": [
+    {
+        "name": "GME-Tools",
+        "url": "https://github.com/GME-Tools"
+    }
+  ],
+  "manifest": "https://github.com/GME-Tools/foundryvtt-ink-journal/releases/download/latest/module.json",
+  "download": "https://github.com/GME-Tools/foundryvtt-ink-journal/releases/download/latest/star-wars-compendium-fr.zip",
+  "compatibility": {
+    "minimum": 13,
+    "verified": 13.351
+  },
+  "languages": [
+    { "lang": "en", "name": "English", "path": "lang/en.json" },
+    { "lang": "fr", "name": "Français", "path": "lang/fr.json" }
+  ],
+  "esmodules": [
+    "scripts/main.mjs",
+    "scripts/InkModel.mjs",
+    "scripts/InkPageSheet.mjs"
+  ],
+  "styles": [
+    "styles/ink.css"
+  ],
+  "documentTypes": {
+    "JournalEntryPage": {
+        "ink": {}
+    }
+  }
+}
