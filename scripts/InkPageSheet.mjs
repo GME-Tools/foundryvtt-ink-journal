@@ -291,62 +291,75 @@ export class InkPageSheet extends foundry.appv1.sheets.JournalPageSheet {
       if (!drawing || !current) return;
       ev.preventDefault();
 
-      const pos = getPos(ev);
-      const pressure = (ev.pointerType === "pen" ? (ev.pressure || 0.5) : 0.5);
+      const events = typeof ev.getCoalescedEvents === "function"
+        ? ev.getCoalescedEvents()
+        : [ev];
 
-      const last = current.points[current.points.length - 1];
-      const dx = pos.x - last.x;
-      const dy = pos.y - last.y;
-      if ((dx * dx + dy * dy) < 1.5) return;
+      for (const e of events) {
+        const pos = getPos(e);
+        const pressure = (e.pointerType === "pen" ? (e.pressure || 0.5) : 0.5);
 
-      current.points.push({ x: pos.x, y: pos.y, p: pressure, t: Date.now() });
+        const last = current.points[current.points.length - 1];
+        const dx = pos.x - last.x;
+        const dy = pos.y - last.y;
+        if ((dx * dx + dy * dy) < 1.0) continue;
 
-      const isEraser = current.tool === "eraser";
-      if (isEraser && this.#tool.eraserMode === "stroke") {
-        const radius = Math.max(6, this.#tool.baseSize * 2.5);
-        const strokes = this.#getStrokes();
-
-        for (let i = 0; i < strokes.length; i++) {
-          const s = strokes[i];
-          if (s.tool === "eraser") continue;
-          if (this.#strokeHitTest(s, pos.x, pos.y, radius)) pendingDelete.add(i);
-        }
-
-        const now = Date.now();
-        if (now - lastStrokeEraseCommit > 120) {
-          const ctx2 = canvas.getContext("2d");
-          const w = this.document.system.width ?? 1400;
-          const h = this.document.system.height ?? 900;
-          ctx2.clearRect(0, 0, w, h);
+        if (current.tool === "eraser" && this.#tool.eraserMode === "stroke") {
+          const radius = Math.max(6, this.#tool.baseSize * 2.5);
+          const strokes = this.#getStrokes();
 
           for (let i = 0; i < strokes.length; i++) {
-            if (pendingDelete.has(i)) continue;
-            this.#drawStroke(ctx2, strokes[i]);
+            const s = strokes[i];
+            if (s.tool === "eraser") continue;
+            if (this.#strokeHitTest(s, pos.x, pos.y, radius)) pendingDelete.add(i);
           }
-          lastStrokeEraseCommit = now;
+
+          const now = Date.now();
+          if (now - lastStrokeEraseCommit > 120) {
+            const ctx = canvas.getContext("2d");
+
+            const w = this.document.system.width ?? 1400;
+            const h = this.document.system.height ?? 900;
+
+            ctx.save();
+            ctx.globalCompositeOperation = "source-over";
+            ctx.globalAlpha = 1.0;
+            ctx.clearRect(0, 0, w, h);
+            ctx.restore();
+
+            for (let i = 0; i < strokes.length; i++) {
+              if (pendingDelete.has(i)) continue;
+              this.#drawStroke(ctx, strokes[i]);
+            }
+            lastStrokeEraseCommit = now;
+          }
+          continue;
         }
 
-        return;
-      }
-      else if (isEraser) {
-        ctx.save();
-        ctx.globalCompositeOperation = "destination-out";
-        ctx.globalAlpha = 1.0;
-        ctx.lineWidth = Math.max(2, current.baseSize * (0.8 + pressure) * 2.0);
-        ctx.beginPath();
-        ctx.moveTo(last.x, last.y);
-        ctx.lineTo(pos.x, pos.y);
-        ctx.stroke();
-        ctx.restore();
-      } else {
-        ctx.strokeStyle = current.color;
-        ctx.globalAlpha = current.alpha;
-        ctx.lineWidth = Math.max(0.5, current.baseSize * (0.5 + pressure));
-        ctx.beginPath();
-        ctx.moveTo(last.x, last.y);
-        ctx.lineTo(pos.x, pos.y);
-        ctx.stroke();
-        ctx.globalAlpha = 1.0;
+        current.points.push({ x: pos.x, y: pos.y, p: pressure, t: Date.now() });
+
+        if (current.tool === "eraser") {
+          ctx.save();
+          ctx.globalCompositeOperation = "destination-out";
+          ctx.globalAlpha = 1.0;
+          ctx.lineWidth = Math.max(2, current.baseSize * (0.8 + pressure) * 2.0);
+          ctx.beginPath();
+          ctx.moveTo(last.x, last.y);
+          ctx.lineTo(pos.x, pos.y);
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          ctx.save();
+          ctx.globalCompositeOperation = "source-over";
+          ctx.strokeStyle = current.color;
+          ctx.globalAlpha = current.alpha;
+          ctx.lineWidth = Math.max(0.5, current.baseSize * (0.5 + pressure));
+          ctx.beginPath();
+          ctx.moveTo(last.x, last.y);
+          ctx.lineTo(pos.x, pos.y);
+          ctx.stroke();
+          ctx.restore();
+        }
       }
     };
 
@@ -387,7 +400,8 @@ export class InkPageSheet extends foundry.appv1.sheets.JournalPageSheet {
     };
 
     canvas.addEventListener("pointerdown", onDown);
-    canvas.addEventListener("pointermove", onMove);
+    const moveEvent = ("onpointerrawupdate" in canvas) ? "pointerrawupdate" : "pointermove";
+    canvas.addEventListener(moveEvent, onMove, { passive: false });
     canvas.addEventListener("pointerup", onUp);
     canvas.addEventListener("pointercancel", onUp);
     canvas.addEventListener("pointerleave", (ev) => {
